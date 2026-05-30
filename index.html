@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Above The Hills – Coffee Catch</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1A0E08;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif}
+#game{background:#2D1E12;width:640px;min-height:520px;border-radius:12px;overflow:hidden;position:relative;user-select:none;box-shadow:0 24px 64px rgba(0,0,0,0.7)}
+#screen-start,#screen-play,#screen-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+#screen-play{display:none;flex-direction:column;padding:0}
+#screen-end{display:none}
+.title{font-family:Georgia,serif;font-size:32px;font-weight:700;color:#F5EDD8;text-align:center;line-height:1.15;margin-bottom:6px}
+.sub{font-size:12px;color:#C07A3A;letter-spacing:.15em;text-transform:uppercase;text-align:center;margin-bottom:24px}
+.btn{background:#C07A3A;color:#F5EDD8;border:none;padding:13px 38px;border-radius:4px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-family:inherit;transition:background .2s,transform .15s}
+.btn:hover{background:#D9934A;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-dark{background:#3E2A18}
+.btn-dark:hover{background:#4A3020}
+.instructions{display:flex;gap:32px;margin-bottom:28px}
+.inst-item{text-align:center}
+.inst-icon{font-size:24px;margin-bottom:6px}
+.inst-label{font-size:11px;color:#C07A3A;letter-spacing:.08em;text-transform:uppercase}
+
+#hud{background:#1A0E08;display:flex;align-items:center;justify-content:space-between;padding:10px 20px;flex-shrink:0}
+#hud-brand{font-family:Georgia,serif;font-size:14px;color:#C07A3A;font-weight:700}
+#hud-stats{display:flex;gap:22px;align-items:center}
+.hud-item{text-align:center}
+.hud-label{font-size:10px;color:#7A6040;letter-spacing:.1em;text-transform:uppercase}
+.hud-val{font-size:16px;color:#F5EDD8;font-weight:600}
+
+#canvas-wrap{position:relative;flex:1;overflow:hidden;cursor:crosshair}
+canvas{display:block;width:100%;height:100%}
+#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#C07A3A;color:#F5EDD8;padding:7px 20px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+
+.end-score{font-family:Georgia,serif;font-size:60px;font-weight:700;color:#C07A3A;line-height:1}
+.end-label{font-size:11px;color:#7A6040;letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.end-grade{font-size:22px;color:#F5EDD8;margin:8px 0 20px;font-family:Georgia,serif;font-style:italic}
+.end-detail{font-size:13px;color:#7A6040;margin-bottom:26px;text-align:center;line-height:1.75;max-width:320px}
+.btn-row{display:flex;gap:12px}
+.divider{width:60px;height:1px;background:#C07A3A;opacity:.3;margin:14px 0}
+</style>
+</head>
+<body>
+
+<div id="game">
+
+  <!-- PANTALLA INICIO -->
+  <div id="screen-start">
+    <svg width="130" height="65" viewBox="0 0 130 65" fill="none" style="margin-bottom:20px">
+      <polygon points="0,65 42,14 84,65" fill="#C07A3A" opacity=".3"/>
+      <polygon points="38,65 75,6 112,65" fill="#C07A3A" opacity=".55"/>
+      <polygon points="75,65 105,20 135,65" fill="#C07A3A" opacity=".25"/>
+    </svg>
+    <div class="title">Above The Hills</div>
+    <div class="sub">Coffee Catch · El Salvador</div>
+    <p style="font-size:13px;color:#7A6040;text-align:center;max-width:310px;line-height:1.75;margin-bottom:26px">
+      Atrapa los granos de café que caen desde las montañas a 5,000 pies de altura.<br>Evita las piedras y construye combos.
+    </p>
+    <div class="instructions">
+      <div class="inst-item"><div class="inst-icon">☕</div><div class="inst-label">Grano +10</div></div>
+      <div class="inst-item"><div class="inst-icon">⭐</div><div class="inst-label">Dorado +30</div></div>
+      <div class="inst-item"><div class="inst-icon">🪨</div><div class="inst-label">Piedra −1 vida</div></div>
+    </div>
+    <button class="btn" onclick="startGame()">Empezar a jugar</button>
+    <p style="font-size:11px;color:#5A4020;margin-top:16px;letter-spacing:.06em">Mueve el mouse · Toca en móvil</p>
+  </div>
+
+  <!-- PANTALLA JUEGO -->
+  <div id="screen-play">
+    <div id="hud">
+      <div id="hud-brand">Above The Hills</div>
+      <div id="hud-stats">
+        <div class="hud-item"><div class="hud-label">Puntaje</div><div class="hud-val" id="hud-score">0</div></div>
+        <div class="hud-item"><div class="hud-label">Nivel</div><div class="hud-val" id="hud-level">1</div></div>
+        <div class="hud-item"><div class="hud-label">Vidas</div><div class="hud-val" id="hud-lives">❤❤❤</div></div>
+        <div class="hud-item"><div class="hud-label">Tiempo</div><div class="hud-val" id="hud-time">60</div></div>
+      </div>
+    </div>
+    <div id="canvas-wrap">
+      <canvas id="gc"></canvas>
+      <div id="msg"></div>
+    </div>
+  </div>
+
+  <!-- PANTALLA FIN -->
+  <div id="screen-end">
+    <svg width="130" height="65" viewBox="0 0 130 65" fill="none" style="margin-bottom:16px">
+      <polygon points="0,65 42,14 84,65" fill="#C07A3A" opacity=".3"/>
+      <polygon points="38,65 75,6 112,65" fill="#C07A3A" opacity=".55"/>
+      <polygon points="75,65 105,20 135,65" fill="#C07A3A" opacity=".25"/>
+    </svg>
+    <div class="title" style="font-size:24px">Juego terminado</div>
+    <div class="divider"></div>
+    <div class="end-label">Puntaje final</div>
+    <div class="end-score" id="end-score">0</div>
+    <div class="end-grade" id="end-grade"></div>
+    <div class="end-detail" id="end-detail"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="startGame()">Jugar de nuevo</button>
+      <button class="btn btn-dark" onclick="showStart()">Menú</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const COLORS = {
+  bg: '#2D1E12', dark: '#1A0E08', amber: '#C07A3A',
+  amberL: '#EF9F27', cream: '#F5EDD8', rock: '#888780', rockD: '#5F5E5A',
+  beanD: '#633806', beanL: '#854F0B', mt1: '#1A0E08', mt2: '#261508'
+};
+
+let canvas, ctx, W, H, raf, gameActive = false;
+let score = 0, lives = 3, timeLeft = 60, level = 1;
+let beans = [], particles = [], basket, mouseX = 0;
+let spawnTimer = 0, timeTimer = 0, combo = 0, lastTime = 0;
+let highScore = 0;
+
+function showStart() {
+  document.getElementById('screen-start').style.display = 'flex';
+  document.getElementById('screen-play').style.display = 'none';
+  document.getElementById('screen-end').style.display = 'none';
+  if (raf) { cancelAnimationFrame(raf); raf = null; }
+  gameActive = false;
+}
+
+function startGame() {
+  document.getElementById('screen-start').style.display = 'none';
+  document.getElementById('screen-end').style.display = 'none';
+  document.getElementById('screen-play').style.display = 'flex';
+
+  canvas = document.getElementById('gc');
+  const wrap = document.getElementById('canvas-wrap');
+  W = wrap.clientWidth || 640;
+  H = wrap.clientHeight || 420;
+  canvas.width = W; canvas.height = H;
+  ctx = canvas.getContext('2d');
+
+  score = 0; lives = 3; timeLeft = 60; level = 1;
+  beans = []; particles = []; combo = 0;
+  spawnTimer = 0; timeTimer = 0;
+  basket = { x: W / 2, y: H - 44, w: 72, h: 16 };
+  mouseX = W / 2;
+
+  updateHUD();
+  lastTime = performance.now();
+  gameActive = true;
+  if (raf) cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+
+  wrap.addEventListener('mousemove', onMouse);
+  wrap.addEventListener('touchmove', onTouch, { passive: false });
+}
+
+function onMouse(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  mouseX = e.clientX - r.left;
+}
+function onTouch(e) {
+  e.preventDefault();
+  const r = e.currentTarget.getBoundingClientRect();
+  mouseX = e.touches[0].clientX - r.left;
+}
+
+function spawnBean() {
+  const isGold = Math.random() < 0.12;
+  const isRock = Math.random() < Math.min(0.08 + level * 0.025, 0.28);
+  const x = 40 + Math.random() * (W - 80);
+  const speed = 1.6 + level * 0.45 + Math.random() * 1.1;
+  beans.push({ x, y: -22, vy: speed, type: isRock ? 'rock' : (isGold ? 'gold' : 'bean'), r: isRock ? 13 : 10, alive: true });
+}
+
+function emitParticles(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 1.5 + Math.random() * 3;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2.5, life: 1, color });
+  }
+}
+
+function showMsg(txt) {
+  const el = document.getElementById('msg');
+  el.textContent = txt; el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.opacity = '0', 750);
+}
+
+function updateHUD() {
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-level').textContent = level;
+  document.getElementById('hud-time').textContent = Math.ceil(timeLeft);
+  const hearts = ['❤❤❤', '❤❤', '❤', ''][Math.max(0, 3 - lives)];
+  document.getElementById('hud-lives').textContent = hearts;
+}
+
+function loop(now) {
+  if (!gameActive) return;
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+
+  timeLeft -= dt;
+  timeTimer += dt;
+  spawnTimer += dt;
+
+  const interval = Math.max(0.45, 1.15 - level * 0.09);
+  if (spawnTimer > interval) { spawnTimer = 0; spawnBean(); }
+  if (timeTimer >= 1) { timeTimer = 0; }
+
+  level = Math.min(8, 1 + Math.floor((60 - timeLeft) / 8));
+
+  if (timeLeft <= 0 || lives <= 0) { endGame(); return; }
+
+  basket.x += (mouseX - basket.x) * 0.18;
+  basket.x = Math.max(basket.w / 2, Math.min(W - basket.w / 2, basket.x));
+
+  beans.forEach(b => {
+    b.y += b.vy * (1 + level * 0.07);
+    const bx = basket.x, by = basket.y;
+    const hw = basket.w / 2 + b.r, hh = basket.h + b.r;
+    if (b.y + b.r > by - 4 && b.y - b.r < by + hh && b.x > bx - hw && b.x < bx + hw && b.alive) {
+      b.alive = false;
+      if (b.type === 'rock') {
+        lives = Math.max(0, lives - 1);
+        combo = 0;
+        emitParticles(b.x, b.y, COLORS.rock, 12);
+        showMsg('Piedra! -1 vida');
+      } else {
+        combo++;
+        const pts = b.type === 'gold' ? 30 : 10;
+        const bonus = combo > 2 ? Math.floor(combo / 2) * 5 : 0;
+        score += pts + bonus;
+        emitParticles(b.x, b.y, b.type === 'gold' ? COLORS.amberL : COLORS.amber, 14);
+        if (combo > 2) showMsg('x' + combo + ' combo! +' + (pts + bonus));
+      }
+    }
+    if (b.y > H + 30) { b.alive = false; if (b.type !== 'rock') combo = 0; }
+  });
+
+  beans = beans.filter(b => b.alive);
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.life -= dt * 2.2; });
+  particles = particles.filter(p => p.life > 0);
+
+  updateHUD();
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = COLORS.mt1;
+  ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(W * 0.14, H * 0.52); ctx.lineTo(W * 0.30, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = COLORS.mt2;
+  ctx.beginPath(); ctx.moveTo(W * 0.22, H); ctx.lineTo(W * 0.50, H * 0.38); ctx.lineTo(W * 0.78, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = COLORS.mt1;
+  ctx.beginPath(); ctx.moveTo(W * 0.62, H); ctx.lineTo(W * 0.84, H * 0.48); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1E1008';
+  ctx.beginPath(); ctx.moveTo(W * 0.72, H); ctx.lineTo(W * 0.90, H * 0.58); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+
+  const stars = [[0.08,0.08],[0.22,0.04],[0.38,0.1],[0.55,0.06],[0.70,0.11],[0.88,0.05],[0.14,0.19],[0.62,0.16],[0.82,0.22]];
+  ctx.fillStyle = 'rgba(245,237,216,0.45)';
+  stars.forEach(([sx, sy]) => { ctx.beginPath(); ctx.arc(sx * W, sy * H, 1.5, 0, Math.PI * 2); ctx.fill(); });
+
+  beans.forEach(b => {
+    ctx.save();
+    if (b.type === 'rock') {
+      ctx.fillStyle = COLORS.rock;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = COLORS.rockD;
+      ctx.beginPath(); ctx.arc(b.x - 3, b.y - 3, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#444441'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+    } else if (b.type === 'gold') {
+      ctx.fillStyle = COLORS.amberL;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FAC775';
+      ctx.beginPath(); ctx.arc(b.x - 3, b.y - 3, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#BA7517'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(250,199,117,0.4)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = COLORS.beanD;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = COLORS.beanL;
+      ctx.beginPath(); ctx.arc(b.x - 2, b.y - 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#412402'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y - b.r + 2); ctx.lineTo(b.x, b.y + b.r - 2); ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  const bx = basket.x - basket.w / 2, by = basket.y;
+  ctx.fillStyle = COLORS.amber;
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + basket.w, by);
+  ctx.lineTo(bx + basket.w - 7, by + basket.h);
+  ctx.lineTo(bx + 7, by + basket.h);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#EF9F27';
+  ctx.fillRect(bx, by, basket.w, 4);
+  ctx.fillStyle = 'rgba(245,237,216,0.2)';
+  ctx.fillRect(bx + 5, by + 2, basket.w - 10, 2);
+  ctx.fillStyle = 'rgba(192,122,58,0.12)';
+  ctx.beginPath();
+  ctx.ellipse(basket.x, by, basket.w * 0.48, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const prog = (60 - timeLeft) / 60;
+  ctx.fillStyle = '#1A0E08';
+  ctx.fillRect(0, H - 5, W, 5);
+  ctx.fillStyle = timeLeft < 10 ? '#E24B4A' : COLORS.amber;
+  ctx.fillRect(0, H - 5, W * (1 - prog), 5);
+}
+
+function endGame() {
+  gameActive = false;
+  if (raf) { cancelAnimationFrame(raf); raf = null; }
+  if (score > highScore) highScore = score;
+  document.getElementById('screen-play').style.display = 'none';
+  document.getElementById('screen-end').style.display = 'flex';
+  document.getElementById('end-score').textContent = score;
+
+  let grade = '', detail = '';
+  if (score >= 800) {
+    grade = 'Maestro Cafetalero'; detail = 'Increible! Dominaste las montanas de El Salvador a la perfeccion.';
+  } else if (score >= 500) {
+    grade = 'Barista Experto'; detail = 'Excelente trabajo! Conoces bien los granos de altura de El Arco.';
+  } else if (score >= 250) {
+    grade = 'Catador Habil'; detail = 'Buen resultado! Sigue practicando entre las montanas salvadorenas.';
+  } else {
+    grade = 'Aprendiz Barista'; detail = 'No te rindas! Los granos de Above The Hills te esperan.';
+  }
+
+  document.getElementById('end-grade').textContent = grade;
+  document.getElementById('end-detail').innerHTML =
+    detail + '<br><br>' +
+    '<span style="color:#C07A3A;font-size:12px">Above The Hills · El Arco, El Salvador · 5,000 ft</span>' +
+    (highScore > 0 ? '<br><span style="font-size:12px">Record: ' + highScore + ' pts</span>' : '');
+}
+
+showStart();
+</script>
+</body>
+</html>
